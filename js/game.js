@@ -138,6 +138,11 @@
     const r = RM();
     if (!r || !r.canShare()) { T('CELULAR: ABRA O JOGO PELO SITE', right, bottom - 7, '#6a5a9a', { align: 'right' }); return; }
     const q = r.qr();
+    if (r.status === 'blocked') { // aberto dentro de uma página que bloqueia o servidor de salas
+      T('CONTROLE NO CELULAR: ABRA O JOGO EM', right, bottom - 40, '#9ff0ff', { align: 'right', shadow: '#000' });
+      T(r.site.toUpperCase(), right, bottom - 30, '#ffd400', { align: 'right', shadow: '#000' });
+      return;
+    }
     if (!q || r.status !== 'ready') { T('CELULAR: ' + r.statusText(), right, bottom - 7, '#6a5a9a', { align: 'right' }); return; }
     const w = q.width * scale, x = right - w, y = bottom - w;
     R(x - 1, y - 1, w + 2, w + 2, '#5a3a8a');
@@ -157,6 +162,9 @@
       R(W - 18 - w - 2, 34, w + 4, w + 4, '#000'); ctx.drawImage(q, W - 16 - w, 36, w, w);
       T('SALA ' + r.code, W - 16 - w / 2, 40 + w + 4, '#ffd400', { align: 'center', shadow: '#000' });
       T('OU DIGITE O CODIGO EM', 14, 140, '#8a80a8'); T((r.url || '').replace(/^https?:\/\//, '').replace(/controle\.html.*$/, 'controle.html'), 14, 150, '#8a80a8');
+    } else if (r && r.status === 'blocked') {
+      T('NESTA PAGINA O CONTROLE NAO CONECTA.', W / 2, 140, '#ff8a8a', { align: 'center', shadow: '#000' });
+      T('ABRA O JOGO EM ' + r.site.toUpperCase(), W / 2, 151, '#ffd400', { align: 'center', shadow: '#000' });
     } else T(r ? (r.canShare() ? r.statusText() : 'ABRA O JOGO PELO SITE (NAO PELO ARQUIVO)') : 'INDISPONIVEL', W - 100, 90, '#ff8a8a', { align: 'center', shadow: '#000' });
     slotDots(14, 176, 'left');
     T('CHUTE OU ESC VOLTA', W / 2, 202, '#6a6088', { align: 'center' });

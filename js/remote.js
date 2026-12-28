@@ -14,15 +14,23 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } }
   };
   const genCode = () => Array.from({ length: 4 }, () => ALPHA[Math.random() * ALPHA.length | 0]).join('');
+  // endereço onde o controle no celular funciona (páginas que bloqueiam conexões externas mandam para cá)
+  const SITE = 'presente-fifi-fighters.vercel.app';
 
   const R = {
-    status: 'off',      // off | connecting | ready | error | nolib
+    status: 'off',      // off | connecting | ready | error | nolib | blocked
     code: null,
     slots: [null, null], // { conn, id, last }
     toasts: [],
     url: null
   };
-  let peer = null, retryT = null, idTries = 0, qr = null, qrFor = null;
+  let peer = null, retryT = null, idTries = 0, qr = null, qrFor = null, openT = null;
+  // a página não deixa conectar no servidor de salas (ex.: o jogo aberto dentro de outro site): não adianta tentar
+  document.addEventListener('securitypolicyviolation', e => {
+    if (!/peerjs/.test(e.blockedURI || '')) return;
+    R.status = 'blocked'; clearTimeout(retryT); clearTimeout(openT);
+    try { peer && peer.destroy(); } catch (err) { /* já fechado */ } peer = null;
+  });
 
   function controllerURL() {
     const base = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
@@ -33,13 +41,16 @@
   function toast(s, col) { R.toasts.push({ s, col: col || '#9ff0ff', t: 0 }); if (R.toasts.length > 3) R.toasts.shift(); }
 
   function start() {
+    if (R.status === 'blocked') return;
     if (!window.Peer) { R.status = 'nolib'; return; }
     if (!R.code) R.code = keep.get('fifi-room') || genCode();
     keep.set('fifi-room', R.code);
     R.url = controllerURL();
     R.status = 'connecting';
     try { peer = new window.Peer(PREFIX + R.code, { debug: 0 }); } catch (e) { R.status = 'error'; schedule(5000); return; }
-    peer.on('open', () => { R.status = 'ready'; idTries = 0; });
+    peer.on('open', () => { clearTimeout(openT); R.status = 'ready'; idTries = 0; });
+    // o servidor às vezes não responde: se a sala não abrir em 15 s, tenta de novo do zero
+    clearTimeout(openT); openT = setTimeout(() => { if (R.status === 'connecting') restart(1000); }, 15000);
     peer.on('connection', handle);
     peer.on('disconnected', () => { if (R.status !== 'off') { R.status = 'connecting'; setTimeout(() => { try { peer && !peer.destroyed && peer.reconnect(); } catch (e) { /* tenta de novo */ } }, 2000); } });
     peer.on('error', e => {
@@ -54,7 +65,7 @@
     });
   }
   function schedule(ms) { clearTimeout(retryT); retryT = setTimeout(start, ms); }
-  function restart(ms) { try { peer && peer.destroy(); } catch (e) { /* já fechado */ } peer = null; R.status = 'connecting'; schedule(ms); }
+  function restart(ms) { if (R.status === 'blocked') return; try { peer && peer.destroy(); } catch (e) { /* já fechado */ } peer = null; R.status = 'connecting'; schedule(ms); }
 
   function handle(conn) {
     const meta = conn.metadata || {};
@@ -118,7 +129,8 @@
     qr = c; qrFor = R.url;
     return qr;
   };
-  R.statusText = () => ({ off: 'DESLIGADO', connecting: 'ABRINDO SALA...', ready: 'SALA ' + R.code, error: 'SEM INTERNET - TENTANDO DE NOVO', nolib: 'NAVEGADOR SEM SUPORTE' }[R.status]);
+  R.statusText = () => ({ off: 'DESLIGADO', connecting: 'ABRINDO SALA...', ready: 'SALA ' + R.code, error: 'SEM INTERNET - TENTANDO DE NOVO', nolib: 'NAVEGADOR SEM SUPORTE', blocked: 'ABRA O JOGO EM ' + SITE.toUpperCase() }[R.status]);
+  R.site = SITE;
 
   window.Remote = R;
   if (R.canShare()) start(); else R.status = 'off';
