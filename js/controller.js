@@ -1,4 +1,5 @@
 // Controle no celular: lê os toques e manda o estado dos botões para o notebook (WebRTC via PeerJS).
+// No app Android com ?bt=1, manda para outro celular com o app, por Bluetooth (window.FifiNative).
 (function () {
   const PREFIX = 'fifi-fighters-v1-';
   const BTNS = ['up', 'down', 'left', 'right', 'punch', 'kick', 'power', 'super', 'start']; // mesma ordem do Input.remote
@@ -12,6 +13,7 @@
 
   const params = new URLSearchParams(location.search);
   let code = (params.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  const BT = params.get('bt') === '1' && !!window.FifiNative;
 
   // ---------- telas ----------
   function showJoin() {
@@ -81,6 +83,7 @@
   }
   function retry(ms) { clearTimeout(retryT); retryT = setTimeout(connect, ms); }
   function send(force) {
+    if (BT) { if (btOn && (force || bits !== lastSent)) { lastSent = bits; try { window.FifiNative.btSend(bits); } catch (e) { /* caiu */ } } return; }
     if (!conn || !conn.open) return;
     if (!force && bits === lastSent) return;
     lastSent = bits;
@@ -168,5 +171,43 @@
     if (!lock && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; l.addEventListener('release', () => { lock = null; }); }).catch(() => {});
   }
 
-  if (code.length === 4) showPad(); else showJoin();
+  // ---------- Bluetooth (app Android) ----------
+  let btOn = false;
+  function btPick(note) {
+    btOn = false;
+    const N = window.FifiNative;
+    if (N.btPermission() !== 'ok') { status('PERMITA O BLUETOOTH', 'warn'); message('Toque em <b>Permitir</b> para usar o Bluetooth.'); N.btRequestPermission(); return; }
+    let list = [];
+    try { list = JSON.parse(N.btPaired()); } catch (e) { list = []; }
+    status('ESCOLHA O CELULAR DO JOGO', 'warn');
+    const m = $('msg'); m.hidden = false; m.innerHTML = '';
+    const p = document.createElement('p');
+    p.innerHTML = (note ? '<b>' + note + '</b><br>' : '') + 'Toque no celular onde o jogo está aberto:';
+    m.appendChild(p);
+    list.forEach(d => {
+      const b = document.createElement('button');
+      b.textContent = d.name || d.address; b.style.display = 'block'; b.style.margin = '8px auto';
+      b.onclick = () => { hideMessage(); status('CONECTANDO...', 'warn'); N.btConnect(d.address); };
+      m.appendChild(b);
+    });
+    if (!list.length) { const e = document.createElement('p'); e.textContent = 'Nenhum celular pareado ainda.'; m.appendChild(e); }
+    const help = document.createElement('p');
+    help.style.fontSize = '13px'; help.style.color = '#cfc8e8';
+    help.textContent = 'Os dois celulares precisam estar pareados nas configurações de Bluetooth. No outro celular, abra o app e toque em JOGAR.';
+    m.appendChild(help);
+    const again = document.createElement('button'); again.textContent = 'ATUALIZAR'; again.onclick = () => btPick();
+    const cfg = document.createElement('button'); cfg.textContent = 'ABRIR BLUETOOTH'; cfg.style.marginLeft = '8px'; cfg.onclick = () => N.openBtSettings();
+    m.appendChild(again); m.appendChild(cfg);
+  }
+  // chamadas do Android
+  window.FifiBT = {
+    perm: ok => (ok ? btPick() : (status('SEM PERMISSAO', 'warn'), message('Sem permissão de Bluetooth não dá para conectar.<br><button onclick="FifiBT.perm(true)">TENTAR DE NOVO</button>'))),
+    connected: () => { btOn = true; lastSent = -1; status('CONECTADO', 'ok'); send(true); },
+    slot: p => { slot = p; status('JOGADOR ' + (p + 1), 'ok' + (p ? ' p2' : '')); buzz([30, 40, 30]); },
+    failed: () => btPick('Não conectou. O jogo está aberto no outro celular?'),
+    closed: () => btPick('A conexão caiu.')
+  };
+
+  if (BT) { document.body.classList.remove('joining'); $('join').hidden = true; $('pad').hidden = false; btPick(); }
+  else if (code.length === 4) showPad(); else showJoin();
 })();

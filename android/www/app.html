@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fifi Fighters</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07040c; color: #e6e0f5; font-family: Arial, sans-serif; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; gap: 6vw; padding: 0 max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+  .logo { font: 900 13vh/0.95 "Arial Black", Arial, sans-serif; text-align: center; letter-spacing: .02em; }
+  .logo span { display: block; }
+  .l1 { color: #ffd400; text-shadow: 0 .06em 0 #c0281c; }
+  .l2 { color: #fff; text-shadow: 0 .06em 0 #0a7a3a; }
+  .sub { text-align: center; color: #9ff0ff; font-size: 3.4vh; margin-top: 2vh; }
+  .menu { display: flex; flex-direction: column; gap: 3vh; width: min(46vw, 420px); }
+  a { display: block; text-decoration: none; text-align: center; border-radius: 14px; padding: 3.2vh 16px; font-weight: 900; font-size: 4.6vh; }
+  .play { background: #d8322c; color: #fff; box-shadow: 0 6px 0 #7a1410; }
+  .pad { background: #2f5fd0; color: #fff; box-shadow: 0 6px 0 #17306e; }
+  a small { display: block; font-weight: 400; font-size: 2.6vh; margin-top: .6vh; opacity: .85; }
+  a:active { transform: translateY(4px); box-shadow: none; }
+  .tip { font-size: 2.5vh; color: #8a80a8; line-height: 1.4; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="logo"><span class="l1">FIFI</span><span class="l2">FIGHTERS</span></div>
+    <div class="sub">O jogo de luta dos Fifis</div>
+  </div>
+  <div class="menu">
+    <a class="play" href="index.html?jogo=1">JOGAR<small>neste celular (toque, controle Bluetooth ou outro celular)</small></a>
+    <a class="pad" href="controle.html?bt=1">SER CONTROLE<small>de outro celular, por Bluetooth</small></a>
+    <div class="tip">Para jogar em dois com outro celular: parear os dois celulares no Bluetooth, abrir o jogo em um e tocar em SER CONTROLE no outro.</div>
+  </div>
+</body>
+</html>

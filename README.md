@@ -58,6 +58,16 @@ Controles de Xbox, PlayStation, Switch Pro, 8BitDo e outros funcionam direto no 
 
 Botões: **A** soco, **B** chute, **X/LB/LT** poder, **Y/RB/RT** super, **START** pausa e **SELECT** volta nos menus. O controle vibra quando o seu personagem apanha (se o controle e o navegador tiverem suporte). Teclado, controle e celular funcionam juntos.
 
+## App Android (APK)
+
+O jogo também vira um app de Android, que funciona sem internet: `tools/build_apk.sh` monta `build/FifiFighters.apk` (precisa do Android SDK e do JDK; o script diz quais).
+
+- **Jogar:** no próprio celular, com controles de toque na tela (P1).
+- **Controle de videogame Bluetooth** (Xbox, PlayStation, Switch Pro, 8BitDo...): pareie no celular e aperte um botão; o primeiro entra como P2, o segundo como P1.
+- **Outro celular por Bluetooth:** pareie os dois celulares, abra o jogo em um e, no outro, abra o app e toque em **Ser controle**. Ele vira o controle de Super Nintendo e manda os botões por Bluetooth.
+- Com internet, o QR code da abertura também funciona: o celular de quem escanear abre o controle pelo site.
+- O código do app está em `android/` (Java, sem bibliotecas). A chave de assinatura (`android/fifi.keystore`) fica fora do repositório e precisa ser sempre a mesma para o celular aceitar instalar uma versão nova por cima.
+
 ## Celular como controle
 
 Dá para jogar com o celular no lugar do teclado (o teclado e o controle continuam funcionando juntos):

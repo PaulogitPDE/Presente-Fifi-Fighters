@@ -3,6 +3,7 @@
 // Controle (USB ou Bluetooth): direcional/analógico, A = soco, B = chute, X/LB/LT = poder, Y/RB/RT = super,
 // START = pausa, SELECT = chute (volta nos menus). O primeiro controle que apertar um botão vira o P1, o segundo o P2.
 // Celular (js/remote.js): botões virtuais Rem<p><botão>, somados ao teclado e ao controle
+// App Android (js/app.js): toque na tela Tch0<botão> e controles/celulares Bluetooth lidos pelo Android Nat<p><botão>
 (function () {
   const BTNS = ['up', 'down', 'left', 'right', 'punch', 'kick', 'power', 'super', 'start'];
   const MAP = [
@@ -10,7 +11,9 @@
     { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], punch: ['Digit1', 'Numpad1'], kick: ['Digit2', 'Numpad2'], power: ['Digit3', 'Numpad3'], start: [], super: [] }
   ];
   // controle físico (Pad<p><botão>) e celular (Rem<p><botão>) em cada jogador
-  MAP.forEach((m, p) => BTNS.forEach(b => m[b].push('Pad' + p + b, 'Rem' + p + b)));
+  MAP.forEach((m, p) => BTNS.forEach(b => m[b].push('Pad' + p + b, 'Rem' + p + b, 'Nat' + p + b, 'Tch' + p + b)));
+  // no app Android os controles são lidos pelo próprio Android (js/app.js), não pelo navegador
+  const NATIVE = !!window.FifiNative;
   const down = {};
   const pressedAt = {}; // code -> frame
   let frame = 0;
@@ -31,6 +34,7 @@
   const names = [null, null];
   const rests = [[], []]; // posição de repouso dos eixos (gatilhos de alguns controles ficam em -1 parados)
   const padEvents = []; // { p, on, name } para os avisos na tela
+  const natNames = [null, null]; // controles Bluetooth lidos pelo app Android
   let padsSeen = 0;
   const pressedBtn = b => !!(b && (b.pressed || b.value > 0.5));
   // eixo usável: existe e fica no centro quando solto
@@ -99,12 +103,14 @@
   }
 
   const Input = {
-    poll() { pollPads(); },
+    poll() { if (!NATIVE) pollPads(); },
     tick() { frame++; anyPressed.length = 0; },
     frame: () => frame,
     pads: () => padsSeen,
     // controles físicos: quem está em cada jogador, avisos de conexão, trocar P1/P2, vibrar
-    padSlot: p => (slots[p] === null ? null : { name: names[p] }),
+    padSlot: p => (slots[p] === null ? (natNames[p] ? { name: natNames[p] } : null) : { name: names[p] }),
+    // controle ou celular Bluetooth que entrou/saiu no app Android
+    nativeSlot(p, name) { const had = natNames[p]; natNames[p] = name || null; if (name || had) padEvents.push({ p, on: !!name, name: name || had }); },
     padEvents: () => padEvents.splice(0),
     swapPads() { // troca também o estado dos botões, para o botão que pediu a troca não "apertar de novo"
       slots.reverse(); names.reverse(); rests.reverse();
@@ -128,7 +134,9 @@
     lastKey() { return anyPressed.length ? anyPressed[anyPressed.length - 1] : null; },
     // celular: bits na ordem de BTNS (cima, baixo, esq, dir, soco, chute, poder, super, start)
     BTNS,
-    remote(p, bits) { BTNS.forEach((b, i) => { const c = 'Rem' + p + b; if (bits & (1 << i)) press(c); else if (down[c]) release(c); }); }
+    remote(p, bits) { Input.feed('Rem', p, bits); },
+    // botões de uma fonte (Rem = celular pela internet, Nat = Bluetooth no app, Tch = toque na tela), na ordem de BTNS
+    feed(src, p, bits) { BTNS.forEach((b, i) => { const c = src + p + b; if (bits & (1 << i)) press(c); else if (down[c]) release(c); }); }
   };
   window.Input = Input;
 })();

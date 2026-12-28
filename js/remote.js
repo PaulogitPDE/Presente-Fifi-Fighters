@@ -33,6 +33,7 @@
   });
 
   function controllerURL() {
+    if (window.FifiNative) return 'https://' + SITE + '/controle.html?c=' + R.code; // no app, o controle abre pelo site
     const base = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
     return base + 'controle.html?c=' + R.code;
   }

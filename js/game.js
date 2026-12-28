@@ -157,6 +157,10 @@
     const r = RM();
     const lines = ['1. CELULAR NA MESMA WI-FI', '2. APONTE A CAMERA PRO QR CODE', '3. O PRIMEIRO QUE ENTRAR E O P1,', '   O SEGUNDO E O P2', '', 'O TECLADO CONTINUA FUNCIONANDO.', 'NO CELULAR: Y SOCO  B CHUTE', 'A PODER  X/R SUPER  START PAUSA'];
     lines.forEach((l, i) => T(l, 14, 40 + i * 11, i < 4 ? '#ffffff' : '#9ff0ff', { shadow: '#000' }));
+    if (window.FifiNative) { // no app Android também dá para usar outro celular por Bluetooth
+      T('SEM INTERNET? NO OUTRO CELULAR, ABRA O APP', 14, 124, '#ffd400', { shadow: '#000' });
+      T('E TOQUE EM "SER CONTROLE (BLUETOOTH)"', 14, 133, '#ffd400', { shadow: '#000' });
+    }
     if (r && r.canShare() && r.qr() && r.status === 'ready') {
       const q = r.qr(), sc = Math.max(2, Math.floor(132 / q.width)), w = q.width * sc;
       R(W - 18 - w - 2, 34, w + 4, w + 4, '#000'); ctx.drawImage(q, W - 16 - w, 36, w, w);
@@ -205,11 +209,14 @@
   function pads() {
     starBg('#0a1424', '#2a3a6a');
     T('CONTROLE BLUETOOTH', W / 2, 8, '#ffd400', { scale: 2, align: 'center', outline: '#000' });
-    const lines = ['1. LIGUE O BLUETOOTH DO NOTEBOOK', '2. DEIXE O CONTROLE EM MODO DE PAREAR:', '   XBOX: SEGURE O BOTAO DE PAREAR', '   PS4/PS5: SEGURE SHARE/CREATE + PS', '   SWITCH PRO: SEGURE O BOTAO SYNC', '3. PAREIE NAS CONFIGURACOES DO SISTEMA', '4. APERTE UM BOTAO DO CONTROLE AQUI', '', 'O PRIMEIRO CONTROLE E O P1,', 'O SEGUNDO E O P2. CABO USB TAMBEM VALE.', 'TECLADO E CELULAR CONTINUAM FUNCIONANDO.'];
+    const app = !!window.FifiNative; // no app Android: controles pareados no celular e outro celular com o app
+    const lines = app
+      ? ['1. LIGUE O BLUETOOTH DO CELULAR', '2. DEIXE O CONTROLE EM MODO DE PAREAR:', '   XBOX: SEGURE O BOTAO DE PAREAR', '   PS4/PS5: SEGURE SHARE/CREATE + PS', '   SWITCH PRO: SEGURE O BOTAO SYNC', '3. PAREIE NAS CONFIGURACOES DO CELULAR', '4. APERTE UM BOTAO DO CONTROLE AQUI', '', 'OUTRO CELULAR: ABRA O APP NELE E', 'TOQUE EM "SER CONTROLE (BLUETOOTH)".', 'QUEM CHEGA PRIMEIRO E O P2, DEPOIS O P1.']
+      : ['1. LIGUE O BLUETOOTH DO NOTEBOOK', '2. DEIXE O CONTROLE EM MODO DE PAREAR:', '   XBOX: SEGURE O BOTAO DE PAREAR', '   PS4/PS5: SEGURE SHARE/CREATE + PS', '   SWITCH PRO: SEGURE O BOTAO SYNC', '3. PAREIE NAS CONFIGURACOES DO SISTEMA', '4. APERTE UM BOTAO DO CONTROLE AQUI', '', 'O PRIMEIRO CONTROLE E O P1,', 'O SEGUNDO E O P2. CABO USB TAMBEM VALE.', 'TECLADO E CELULAR CONTINUAM FUNCIONANDO.'];
     lines.forEach((l, i) => T(l, 10, 34 + i * 10, i < 7 ? (l[0] === ' ' ? '#cfc8e8' : '#ffffff') : '#9ff0ff', { shadow: '#000' }));
     padBox(0, 252, 32); padBox(1, 252, 90);
     T('A SOCO  B CHUTE  X/LB PODER  Y/RB SUPER  START PAUSA', W / 2, 152, '#ffd400', { align: 'center', shadow: '#000' });
-    const both = Input.padSlot(0) && Input.padSlot(1);
+    const both = Input.padSlot(0) && Input.padSlot(1) && !app; // no app quem troca é a ordem de chegada
     if (both) T('PODER + SUPER JUNTOS (OU T): TROCAR P1 E P2', W / 2, 166, '#9ff0ff', { align: 'center', shadow: '#000' });
     if (!navigator.getGamepads) T('ESTE NAVEGADOR NAO LE CONTROLES. USE O CHROME OU O EDGE.', W / 2, 180, '#ff8a8a', { align: 'center' });
     T('START OU ESC VOLTA', W / 2, 202, '#6a6088', { align: 'center' });
@@ -1161,8 +1168,8 @@
     drawPhoneQR(W - 6, H - 6, 2);
     if (Input.anyKey()) begin();
   }
-  function begin() { if (started) return; started = true; Sound.init(); Sound.setVolumes(G.opts.music / 10, G.opts.sfx / 10); go('title'); }
-  canvas.addEventListener('click', begin);
+  function begin() { if (started) return; started = true; document.documentElement.classList.add('started'); Sound.init(); Sound.setVolumes(G.opts.music / 10, G.opts.sfx / 10); go('title'); }
+  addEventListener('click', begin); // clique ou toque em qualquer lugar começa (no celular a tela tem bordas)
   // o áudio só pode começar num gesto do usuário (controle e ESC não contam)
   ['keydown', 'pointerdown', 'touchend'].forEach(ev => addEventListener(ev, () => { if (started) Sound.init(); }));
   // pausa automática ao trocar de aba ou janela
